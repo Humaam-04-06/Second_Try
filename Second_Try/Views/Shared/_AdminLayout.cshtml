@@ -215,6 +215,37 @@
     });
 </script>
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script>
+    // ── Session Isolation Guard ──────────────────────────────
+    (function () {
+        const stored = sessionStorage.getItem('srcSessionId');
+        fetch('/Auth/SessionInfo')
+            .then(r => r.json())
+            .then(data => {
+                if (data.sessionId) {
+                    if (!stored) {
+                        // Empty sessionStorage — silently save and don't redirect
+                        sessionStorage.setItem('srcSessionId', data.sessionId);
+                    } else if (stored !== data.sessionId) {
+                        // Mismatch — redirect to login
+                        Swal.fire({
+                            icon: 'warning',
+                            title: 'Session Changed',
+                            text: 'Your session has been changed or logged in elsewhere in another tab. Please sign in again.',
+                            confirmButtonColor: '#E2E800',
+                            confirmButtonText: 'OK',
+                            background: '#222222',
+                            color: '#F3F4F6',
+                            allowOutsideClick: false
+                        }).then(() => {
+                            window.location.href = '/Auth/Login';
+                        });
+                    }
+                }
+            })
+            .catch(err => console.error('Error fetching session info:', err));
+    })();
+</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
 @RenderSection("Scripts", required: false)

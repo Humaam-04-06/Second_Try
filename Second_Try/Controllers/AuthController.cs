@@ -229,7 +229,8 @@ namespace Second_Try.Controllers
                 new Claim(ClaimTypes.NameIdentifier, email),
                 new Claim(ClaimTypes.Name,           fullName),
                 new Claim(ClaimTypes.Email,          email),
-                new Claim(ClaimTypes.Role,           role)
+                new Claim(ClaimTypes.Role,           role),
+                new Claim("SessionId",               Guid.NewGuid().ToString("N"))
             };
 
             var identity  = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
@@ -258,6 +259,19 @@ namespace Second_Try.Controllers
         {
             await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
             return RedirectToAction(nameof(Login));
+        }
+
+        // ── GET /Auth/SessionInfo ─────────────────────────────────
+        [HttpGet]
+        public IActionResult SessionInfo()
+        {
+            if (User.Identity == null || !User.Identity.IsAuthenticated)
+            {
+                return Json(new { sessionId = (string?)null, role = (string?)null });
+            }
+            var sessionId = User.FindFirst("SessionId")?.Value;
+            var role = User.FindFirst(ClaimTypes.Role)?.Value;
+            return Json(new { sessionId, role });
         }
 
         // ══════════════════════════════════════════════════════════

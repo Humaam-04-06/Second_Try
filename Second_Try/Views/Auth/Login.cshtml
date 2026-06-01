@@ -715,7 +715,7 @@
 
             <div class="divider"><span>or sign in with email</span></div>
 
-            <form asp-controller="Auth" asp-action="Login" asp-route-returnUrl="@ViewBag.ReturnUrl" method="POST">
+            <form id="signin-form" asp-controller="Auth" asp-action="Login" asp-route-returnUrl="@ViewBag.ReturnUrl" method="POST">
                 @Html.AntiForgeryToken()
 
                 @if (!ViewData.ModelState.IsValid && ViewData.ModelState["Login.Email"]?.Errors.Count > 0)
@@ -728,13 +728,15 @@
 
                 <div class="input-group">
                     <label class="input-label">Email address</label>
-                    <input type="email" name="Login.Email" placeholder="you@example.com" class="auth-input"
+                    <input type="email" id="login-email" name="Login.Email" placeholder="you@example.com" class="auth-input"
                            value="@Model.Login.Email" required />
+                    <span class="field-error" id="login-email-error" style="display:none;"><i class="fa-solid fa-circle-exclamation"></i> <span></span></span>
                 </div>
 
                 <div class="input-group">
                     <label class="input-label">Password</label>
-                    <input type="password" name="Login.Password" placeholder="••••••••" class="auth-input" required />
+                    <input type="password" id="login-password" name="Login.Password" placeholder="••••••••" class="auth-input" required />
+                    <span class="field-error" id="login-password-error" style="display:none;"><i class="fa-solid fa-circle-exclamation"></i> <span></span></span>
                 </div>
 
                 <div class="remember-row">
@@ -771,7 +773,7 @@
 
             <div class="divider"><span>or sign up with email</span></div>
 
-            <form asp-controller="Auth" asp-action="Register" asp-route-returnUrl="@ViewBag.ReturnUrl" method="POST">
+            <form id="signup-form" asp-controller="Auth" asp-action="Register" asp-route-returnUrl="@ViewBag.ReturnUrl" method="POST">
                 @Html.AntiForgeryToken()
 
                 @if (!ViewData.ModelState.IsValid && ViewData.ModelState["Register.Email"]?.Errors.Count > 0)
@@ -784,8 +786,9 @@
 
                 <div class="input-group">
                     <label class="input-label">Full name</label>
-                    <input type="text" name="Register.FullName" placeholder="John Doe" class="auth-input"
+                    <input type="text" id="reg-fullname" name="Register.FullName" placeholder="John Doe" class="auth-input"
                            value="@Model.Register.FullName" required />
+                    <span class="field-error" id="reg-fullname-error" style="display:none;"><i class="fa-solid fa-circle-exclamation"></i> <span></span></span>
                     @if (ViewData.ModelState["Register.FullName"]?.Errors.Count > 0)
                     {
                         <div class="field-error"><i class="fa-solid fa-circle-exclamation"></i> @ViewData.ModelState["Register.FullName"]!.Errors[0].ErrorMessage</div>
@@ -794,13 +797,15 @@
 
                 <div class="input-group">
                     <label class="input-label">Email address</label>
-                    <input type="email" name="Register.Email" placeholder="you@example.com" class="auth-input"
+                    <input type="email" id="reg-email" name="Register.Email" placeholder="you@example.com" class="auth-input"
                            value="@Model.Register.Email" required />
+                    <span class="field-error" id="reg-email-error" style="display:none;"><i class="fa-solid fa-circle-exclamation"></i> <span></span></span>
                 </div>
 
                 <div class="input-group">
                     <label class="input-label">Password</label>
                     <input type="password" id="reg-password" name="Register.Password" placeholder="Min. 8 characters" class="auth-input" required />
+                    <span class="field-error" id="reg-password-error" style="display:none;"><i class="fa-solid fa-circle-exclamation"></i> <span></span></span>
                     <div class="strength-bar-wrapper">
                         <div class="strength-bar-track">
                             <div class="strength-bar-fill" id="strength-fill"></div>
@@ -1034,6 +1039,158 @@
         });
         </text>
     }
+    // ── Form Validation & Session Storage Clear ───────────────
+    document.addEventListener('DOMContentLoaded', () => {
+        // Clear stored session fingerprint on login page load to avoid stale mismatches after logging out or re-logging in.
+        sessionStorage.removeItem('srcSessionId');
+
+        const signinForm = document.getElementById('signin-form');
+        const signupForm = document.getElementById('signup-form');
+
+        // Regex patterns
+        const emailRegex = /^[^\s@@]+@@[^\s@@]+\.[^\s@@]+$/;
+        const nameRegex = /^[a-zA-Z\s]{2,}$/;
+        const pwdRegex = /^(?=.*[A-Z])(?=.*\d)(?=.*[!\x40#$%^&*()_+\-=\[\]{}|;':",.\/<>?]).{8,}$/;
+
+        function showError(inputId, errorId, message) {
+            const input = document.getElementById(inputId);
+            const errorSpan = document.getElementById(errorId);
+            if (input && errorSpan) {
+                input.style.borderColor = '#ef4444';
+                errorSpan.style.display = 'flex';
+                errorSpan.querySelector('span').textContent = message;
+            }
+        }
+
+        function clearError(inputId, errorId) {
+            const input = document.getElementById(inputId);
+            const errorSpan = document.getElementById(errorId);
+            if (input && errorSpan) {
+                input.style.borderColor = '';
+                errorSpan.style.display = 'none';
+                errorSpan.querySelector('span').textContent = '';
+            }
+        }
+
+        const loginEmail = document.getElementById('login-email');
+        const loginPwd = document.getElementById('login-password');
+        const regName = document.getElementById('reg-fullname');
+        const regEmail = document.getElementById('reg-email');
+        const regPwd = document.getElementById('reg-password');
+
+        if (loginEmail) {
+            loginEmail.addEventListener('blur', () => {
+                if (!emailRegex.test(loginEmail.value.trim())) {
+                    showError('login-email', 'login-email-error', 'Please enter a valid email address.');
+                } else {
+                    clearError('login-email', 'login-email-error');
+                }
+            });
+            loginEmail.addEventListener('input', () => {
+                if (emailRegex.test(loginEmail.value.trim())) {
+                    clearError('login-email', 'login-email-error');
+                }
+            });
+        }
+
+        if (loginPwd) {
+            loginPwd.addEventListener('blur', () => {
+                if (!loginPwd.value) {
+                    showError('login-password', 'login-password-error', 'Password is required.');
+                } else {
+                    clearError('login-password', 'login-password-error');
+                }
+            });
+            loginPwd.addEventListener('input', () => {
+                if (loginPwd.value) {
+                    clearError('login-password', 'login-password-error');
+                }
+            });
+        }
+
+        if (regName) {
+            regName.addEventListener('blur', () => {
+                if (!nameRegex.test(regName.value.trim())) {
+                    showError('reg-fullname', 'reg-fullname-error', 'Name must contain only letters and spaces, and be at least 2 characters.');
+                } else {
+                    clearError('reg-fullname', 'reg-fullname-error');
+                }
+            });
+            regName.addEventListener('input', () => {
+                if (nameRegex.test(regName.value.trim())) {
+                    clearError('reg-fullname', 'reg-fullname-error');
+                }
+            });
+        }
+
+        if (regEmail) {
+            regEmail.addEventListener('blur', () => {
+                if (!emailRegex.test(regEmail.value.trim())) {
+                    showError('reg-email', 'reg-email-error', 'Please enter a valid email address.');
+                } else {
+                    clearError('reg-email', 'reg-email-error');
+                }
+            });
+            regEmail.addEventListener('input', () => {
+                if (emailRegex.test(regEmail.value.trim())) {
+                    clearError('reg-email', 'reg-email-error');
+                }
+            });
+        }
+
+        if (regPwd) {
+            regPwd.addEventListener('blur', () => {
+                if (!pwdRegex.test(regPwd.value)) {
+                    showError('reg-password', 'reg-password-error', 'Password must be at least 8 characters long and contain at least one uppercase letter, one number, and one special character.');
+                } else {
+                    clearError('reg-password', 'reg-password-error');
+                }
+            });
+            regPwd.addEventListener('input', () => {
+                if (pwdRegex.test(regPwd.value)) {
+                    clearError('reg-password', 'reg-password-error');
+                }
+            });
+        }
+
+        if (signinForm) {
+            signinForm.addEventListener('submit', (e) => {
+                let isValid = true;
+                if (!emailRegex.test(loginEmail.value.trim())) {
+                    showError('login-email', 'login-email-error', 'Please enter a valid email address.');
+                    isValid = false;
+                }
+                if (!loginPwd.value) {
+                    showError('login-password', 'login-password-error', 'Password is required.');
+                    isValid = false;
+                }
+                if (!isValid) {
+                    e.preventDefault();
+                }
+            });
+        }
+
+        if (signupForm) {
+            signupForm.addEventListener('submit', (e) => {
+                let isValid = true;
+                if (!nameRegex.test(regName.value.trim())) {
+                    showError('reg-fullname', 'reg-fullname-error', 'Name must contain only letters and spaces, and be at least 2 characters.');
+                    isValid = false;
+                }
+                if (!emailRegex.test(regEmail.value.trim())) {
+                    showError('reg-email', 'reg-email-error', 'Please enter a valid email address.');
+                    isValid = false;
+                }
+                if (!pwdRegex.test(regPwd.value)) {
+                    showError('reg-password', 'reg-password-error', 'Password must be at least 8 characters long and contain at least one uppercase letter, one number, and one special character.');
+                    isValid = false;
+                }
+                if (!isValid) {
+                    e.preventDefault();
+                }
+            });
+        }
+    });
 </script>
 </body>
 </html>

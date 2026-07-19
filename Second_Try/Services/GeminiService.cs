@@ -20,11 +20,11 @@ namespace Second_Try.Services
         // ── API Key pool with round-robin + failover ──────────────
         private static readonly string[] _apiKeys =
         [
-            "AIzaSyC7VX1dm79o9mzunNuIe-L85-ElZqy_6EI",
-            "AIzaSyCfvvQ7SnPYWV2Ho2NA9IJGIm_bPot3IA8",
-            "AIzaSyDdVzjjKkcfjk6yUQ7QD8zfe_ir49Xqo_c",
-            "AIzaSyDwg_NG_VepMPe5UJamMox6WsTC2Gx-lyU",
-            "AIzaSyA8AYnjlyqNrGuANCDZOepV1_I16KQ9YNI"
+            "Enter Your 1st API key",
+            "Enter Your 2nd API key",
+            "Enter Your 3rd API key",
+            "Enter Your 4th API key",
+            "Enter Your 5th API key"
         ];
 
         private static int _keyIndex = 0;
